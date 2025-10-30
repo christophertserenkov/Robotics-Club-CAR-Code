@@ -2,12 +2,15 @@
 #include <Sensors.h>
 #include <Motors.h>
 
+// PID Constants
 const int KP = 4;
 const int KD = 10;
 const int KI = 10;
 
+// What distance from front sensor will the robot start to turn away from the obsticle
 const int frontError = 50;
 
+// Create sensors and motors classes
 Sensors sensors(12, 11, 10);
 Motors motors(21, 22, 20, 19, 23, 18);
 
@@ -28,14 +31,19 @@ void setup() {
 }
 
 void loop() {
+  // Read sensors
   SensorData data = sensors.read();
 
+  // Check for timeouts
   if (data.leftTimeout || data.centerTimeout || data.rightTimeout) {
     Serial.println("Sensor read error!");
     return;
   }
 
+  // Calculate error
   float error = (data.left - data.right);
+  
+  // Logic for front collision avoiding
   int front = data.center;
 
   if (front < frontError) {
@@ -67,17 +75,19 @@ void loop() {
     return; 
   }
 
+  // Calc P variable
   int P = error * KP;
 
+  // Calculate and constrin speed values and write to motors
   int leftSpeed = constrain(255 - P, 0, 255);
   int rightSpeed = constrain(255 + P, 0, 255);
 
   motors.write(leftSpeed, rightSpeed);
 
+  // Debug printing
   Serial.print("Error: "); Serial.print(error);
   Serial.print("  Front: "); Serial.print(front);
   Serial.print("  P: "); Serial.println(P);
 
   delay(100);
 }
-
