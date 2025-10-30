@@ -5,6 +5,7 @@
 #include <Wire.h>
 #include <VL53L1X.h>
 
+// Create sensor data class with reading values and if there was a timeout for each sensor
 struct SensorData {
     int left;
     int center;
@@ -14,6 +15,7 @@ struct SensorData {
     bool rightTimeout;
 };
 
+// Sensors class
 class Sensors {
   private:
     VL53L1X leftTOF;
@@ -27,9 +29,9 @@ class Sensors {
   public:
     Sensors(int leftPin, int centerPin, int rightPin);
 
+    // Initialize sensors
     bool begin();
 
+    // Read data from sensors
     SensorData read();
 };
-
-#endif
