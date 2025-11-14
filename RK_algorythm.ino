@@ -2,12 +2,12 @@
 #include "Sensors.h"
 #include "Motors.h"
 
-#define DEBUG true
+#define DEBUG false
 
 // PID Constants
 const int KP = 4;
-const int KD = 4;
-const int KI = 1;
+const int KD =10;
+const int KI = 0;
 
 // PID variables
 int previousError = 0;
@@ -17,7 +17,7 @@ int sumError = 0;
 int OKerror = 10;
 
 // What distance from front sensor will the robot start to turn away
-const int frontError = 65;
+const int frontError = 50;
 
 // Create sensors and motors classes
 Sensors sensors(12, 11, 10);
@@ -47,45 +47,32 @@ void loop() {
   // Calculate error
   int error = data.left - data.right;
 
-  // ----------------------------------------
-  // Obstacle Avoidance Logic
-  // ----------------------------------------
+  // ============================
+  // PROPER OBSTACLE AVOIDANCE
+  // ============================
   int front = data.center;
 
-  if (front < frontError) {
+    if (front < frontError) {
+      int spaceLeft = data.left;
+      int spaceRight = data.right;
 
-    int turnFactor = error;  // left - right
 
-    // Sharp turn for obsticle avoidance
-    if (front < 30) {
-      if (turnFactor > 0) {
-        // Turn Right
-        motors.write(200, -150);
-      } else if (turnFactor < 0) {
-        // Turn Left
-        motors.write(-150, 200);
+      if (front < (frontError / 2)) {
+        if (spaceLeft < spaceRight) {
+          motors.write(200, -150);
+        } else if (spaceLeft < spaceRight) {
+          motors.write(-150, 200);
+        } else {
+          motors.write(-150, -150);
+          delay(500);
+        }
       } else {
-        // Back up
-        motors.write(-100, -100);
-        delay(800);
+        int turn = error * 5;
+        int leftSpeed  = constrain(150 - turn, 0, 255);
+        int rightSpeed = constrain(150 + turn, 0, 255);
+        motors.write(leftSpeed, rightSpeed);
       }
-      delay(800);
-    } else {
-      // Smooth out turn factor, constrain and write to motors
-      turnFactor /= 2; 
-      int leftSpeed = constrain(150 - turnFactor, 0, 255);
-      int rightSpeed = constrain(150 + turnFactor, 0, 255);
-      motors.write(leftSpeed, rightSpeed);
     }
-
-    // Debug Printing
-    if (DEBUG) {
-      Serial.print("Obstacle detected! Front: ");
-      Serial.println(front);
-    }
-
-    return;
-  }
 
   // ----------------------------------------
   // PID Control
@@ -104,7 +91,7 @@ void loop() {
   }
 
   // Calculate correction
-  int correction = error * KP + derivative * KD + sumError * KI * 0;
+  int correction = error * KP + derivative * KD + sumError * KI;
 
   //Constrain correction and write to motors
   int leftSpeed = constrain(255 - correction, 0, 255);
@@ -117,7 +104,8 @@ void loop() {
     Serial.print("  Front: "); Serial.print(front);
     Serial.print("  P: "); Serial.print(error * KP);
     Serial.print("  D: "); Serial.print(derivative * KD);
-    Serial.print("  I: "); Serial.println(sumError * KI);
+    Serial.print("  I: "); Serial.print(sumError * KI);
+    Serial.print("              PID: "); Serial.println(correction);
   }
 
   delay(100);
